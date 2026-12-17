@@ -12,9 +12,16 @@ any time.
 
 Scripts live next to this file: `${CLAUDE_PLUGIN_ROOT}/skills/run/scripts/`. Below, `$S` means that folder.
 
-Defaults (fixed): the **newest sol** model, effort `medium`. `run.sh` picks the highest `gpt-<version>-sol` from
-`~/.codex/models_cache.json` on every run (`latest-sol.js`), so a new sol is used as soon as Codex lists it. Never
-write a version number into a call. Pass a model/effort argument only when the user names one for that job.
+## Model and effort
+- Default (fixed): the **newest sol**, effort `medium`.
+- The model list is never hard-coded: `pick-model.js` reads `~/.codex/models_cache.json` (refreshed by the codex CLI)
+  on every job. **When the user asks which models exist, or before they pick one, run `bash "$S/models.sh"` and show
+  its output**: one line per family with its newest version and efforts, e.g. `sol  gpt-6.2-sol  [low, medium, ...]`.
+- When the user names a model or effort for a job, pass it to `run.sh`:
+  - a **family** (`sol`, `astra`, `luna`, `terra`): the **newest listed version** of it, so `sol` becomes
+    `gpt-6.3-sol` the day Codex lists it. Never write a version number for a family.
+  - an **exact slug** (`gpt-6.1-sol`) pins that version.
+  - an effort the model doesn't support stops the job (exit 2) and names the efforts it has.
 
 ## Run it
 1. Write the task into a prompt file in the session scratchpad (never in the project).
@@ -43,7 +50,7 @@ bash "$S/status.sh" <log-file> [lines]
    `codex` line. Check what Codex actually changed (`git status`, the files it was told to write) before trusting
    its report.
 
-Direct form: `codex exec --yolo --disable hooks -m "$(node "$S/latest-sol.js")" -c 'model_reasoning_effort="medium"' -C <dir> - < prompt.txt > log 2>&1`
+Direct form: `codex exec --yolo --disable hooks -m <slug from pick-model.js> -c 'model_reasoning_effort="medium"' -C <dir> - < prompt.txt > log 2>&1`
 (`-` reads the prompt from stdin, which avoids Windows quoting problems with long prompts).
 
 ## The prompt must carry the safety rules

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Run one Codex task with NO sandbox and NO approval prompts (--yolo); everything it prints goes to a log.
 # usage: codex_job="<name>" run.sh <prompt-file> <log-file> [model] [effort] [workdir]
-#   model  default: the newest gpt-*-sol in ~/.codex/models_cache.json (never a pinned version)    effort default medium
+#   model  default: the newest listed gpt-*-sol; a family (sol, astra, luna, terra) means its newest version,
+#          an exact slug (gpt-6.2-sol) pins it. effort default medium. Both are checked against ~/.codex/models_cache.json.
 #   workdir default: the current directory
 # Start with the Bash tool's run_in_background. Codex has the user's full access (ssh keys, any folder, network),
 # so the PROMPT must state what it may touch.
@@ -13,15 +14,10 @@ if [ -z "${codex_job:-}" ]; then
 fi
 prompt="${1:?prompt file}"
 log="${2:?log file}"
-model="${3:-}"
-if [ -z "$model" ]; then
-  model="$(node "$(dirname "$0")/latest-sol.js")"
-  if [ -z "$model" ]; then
-    echo 'run.sh: no gpt-*-sol in ~/.codex/models_cache.json; run `codex` once to refresh it, or pass a model' >&2
-    exit 2
-  fi
-fi
-effort="${4:-medium}"
+# pick-model.js turns a family into its newest slug and rejects an effort the model doesn't support.
+picked="$(node "$(dirname "$0")/pick-model.js" "${3:-}" "${4:-}")" || exit 2
+model="${picked% *}"
+effort="${picked##* }"
 dir="${5:-$PWD}"
 # --disable hooks: global ~/.codex hooks otherwise block big reads and flood the log with 'hook:' lines
 codex exec --yolo --disable hooks -m "$model" -c "model_reasoning_effort=\"$effort\"" -C "$dir" - < "$prompt" > "$log" 2>&1
