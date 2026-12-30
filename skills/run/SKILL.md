@@ -50,9 +50,6 @@ bash "$S/status.sh" <log-file> [lines]
    `codex` line. Check what Codex actually changed (`git status`, the files it was told to write) before trusting
    its report.
 
-Direct form: `codex exec --yolo --disable hooks -m <slug from pick-model.js> -c 'model_reasoning_effort="medium"' -C <dir> - < prompt.txt > log 2>&1`
-(`-` reads the prompt from stdin, which avoids Windows quoting problems with long prompts).
-
 ## The prompt must carry the safety rules
 There is no sandbox, so the rules live in the prompt. Always state: which folders it may write, what it must never
 do (start/stop servers, run git commands, touch config, etc. — adapt per task), and ask for a short final report in
@@ -67,4 +64,4 @@ starting more jobs, spread the remaining % over the time left before reset.
 - `run.sh` passes `--disable hooks`: global hooks in `~/.codex/hooks.json` otherwise block Codex from reading big
   files and fill the log with `hook:` lines. Do not edit `~/.codex/hooks.json` (user's global config).
 - Test a new setup with a one-line prompt first.
-- After every job, run `git status` and revert anything written outside the allowed folders.
+- Run `git status` before and after every job. Report (do not revert) changes whose origin is unclear.

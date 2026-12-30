@@ -1,4 +1,5 @@
 // Codex jobs must run with run_in_background so they show in the task panel and do not block the session.
+const { isCodexJob } = require('./job');
 let raw = '';
 process.stdin.on('data', (c) => (raw += c));
 process.stdin.on('end', () => {
@@ -6,10 +7,7 @@ process.stdin.on('end', () => {
   try { input = JSON.parse(raw); } catch { return; }
   const ti = input.tool_input || {};
   const cmd = String(ti.command || '');
-  // Only an actual invocation counts: `bash <...codex-yolo...>/run.sh` or a `codex exec` command. A grep/cat mentioning them is not a job.
-  const isCodexJob = (/\bbash\s+["']?[^"'\s]*codex-yolo[^"'\s]*run\.sh\b/.test(cmd))
-    || /(^|[;&|(]\s*)codex(\.exe)?\s+exec\b/.test(cmd);
-  if (!isCodexJob) return;
+  if (!isCodexJob(cmd)) return;
   const deny = (reason) => process.stdout.write(JSON.stringify({
     hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason },
   }));

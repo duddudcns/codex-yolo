@@ -21,5 +21,7 @@ effort="${picked##* }"
 dir="${5:-$PWD}"
 # --disable hooks: global ~/.codex hooks otherwise block big reads and flood the log with 'hook:' lines
 codex exec --yolo --disable hooks -m "$model" -c "model_reasoning_effort=\"$effort\"" -C "$dir" - < "$prompt" > "$log" 2>&1
-echo "exit=$? log=$log"
+code=$?
+echo "exit=$code log=$log"
 grep -v '^hook:' "$log" | tail -40
+exit "$code"
